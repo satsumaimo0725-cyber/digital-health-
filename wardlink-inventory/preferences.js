@@ -1,0 +1,5 @@
+/* Language is presentation; country never silently converts a dataset. */
+const controls=document.createElement('div');controls.className='preferences';controls.innerHTML=`<label><span>国・地域</span><select id="country-select">${countryOptions(selectedCountry())}</select></label><div class="language-switch" role="group" aria-label="Language"><button type="button" data-language="ja">日本語</button><button type="button" data-language="en">English</button></div>`;document.querySelector('.topbar').append(controls);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-language]');if(!b)return;WardLinkLocale.setLanguage(b.dataset.language);document.querySelectorAll('[data-language]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.language===WardLinkLocale.language)));localizeUI();});
+document.addEventListener('change',e=>{if(e.target.id!=='country-select')return;try{localStorage.setItem('wardlink-country',e.target.value);}catch{}render();});
+document.querySelectorAll('[data-language]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.language===WardLinkLocale.language)));localizeUI();

@@ -1,0 +1,9 @@
+{
+  "name": "wardlink-inventory",
+  "version": "0.7.0",
+  "private": true,
+  "description": "Fictional hospital pharmaceutical redistribution prototype",
+  "scripts": {
+    "test": "node tests/engine.test.cjs && node tests/workspace.test.cjs && node tests/preferences.test.cjs && node tests/product-display.test.cjs"
+  }
+}
