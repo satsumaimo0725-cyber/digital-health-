@@ -4,6 +4,6 @@
   "private": true,
   "description": "Fictional hospital pharmaceutical redistribution prototype",
   "scripts": {
-    "test": "node tests/engine.test.cjs && node tests/workspace.test.cjs && node tests/preferences.test.cjs && node tests/product-display.test.cjs && node tests/operations.test.cjs"
+    "test": "node tests/engine.test.cjs && node tests/workspace.test.cjs && node tests/preferences.test.cjs && node tests/product-display.test.cjs && node tests/operations.test.cjs && node tests/search-input.test.cjs"
   }
 }
