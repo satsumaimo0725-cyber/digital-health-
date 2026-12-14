@@ -1,26 +1,3 @@
-# WardLink — GitHub用ファイル v0.7
-
-HTML・CSS・JavaScriptで動く、架空データを用いたDigital Health授業プロジェクト。
-
-## ファイル
-
-- index.html：画面の構造
-- styles.css：ピンクのデザイン
-- app.js / engine.js など：画面操作・在庫計算
-- tests/：Node.jsで npm test を実行する検証コード
-
-このフォルダで python3 -m http.server 8000 を実行し、http://localhost:8000 で試せます。
-
-GitHubへのコード保存とWebの一般公開は別です。限定共有を希望する場合はPrivateリポジトリとして保存できます。
-
-## 実装範囲
-
-英日表示、10製品の模擬在庫・引取提案、相談／移動の模擬操作、CSV取込、期限設定、採用品目管理、タブ内の写真添付。32項目の検証コードを含みます。
-
-部署ごとの日常受払入力、棚卸しの一次確認から月末確定、承認者の権限制御、複数端末へのデータ共有は設計中で、この版には実装されていません。役割の切替による模擬承認も未実装です。
-
----
-
 # WardLink — 院内薬剤の引取支援（v0.5）
 
 Digital Health授業用。期限までに余りそうな薬を見つけ、使い切れそうな院内の保管場所と数量を根拠付きで提案し、相談・受領・使用を追跡します。
@@ -44,7 +21,7 @@ Python・R・AI・機械学習は使っていません。サーバー側バッ�
 
 ## 使い方
 
-開発リポジトリでは `index.html` をSafariで開きます。配布ZIPでは直下の `index.html`。
+開発リポジトリでは `dist/index.html` をSafariで開きます。配布ZIPでは直下の `index.html`。
 公開サイトで模擬データを使う場合もサーバーに在庫データは送りません。
 
 1. ダッシュボードで、全量・一部・候補なしの3ケースを確認。
@@ -154,12 +131,12 @@ Ueki et al. (2022), *Medication Wastage in a University Hospital in Japan*, DOI 
 
 ## ファイルと学習順
 
-1. `index.html`：画面の構造。
-2. `styles.css`：ピンクの外観。
-3. `workspace.js`：期限設定、CSV画面、模擬データ生成。
-4. `importer.js`：CSV解析・入力検証・残高と使用集計の区別。
-5. `engine.js`：日付、FEFO、余剰、重複割当防止、状態更新。
-6. `app.js`：表示、クリック処理、保存。
+1. `dist/index.html`：画面の構造。
+2. `dist/styles.css`：ピンクの外観。
+3. `dist/workspace.js`：期限設定、CSV画面、模擬データ生成。
+4. `dist/importer.js`：CSV解析・入力検証・残高と使用集計の区別。
+5. `dist/engine.js`：日付、FEFO、余剰、重複割当防止、状態更新。
+6. `dist/app.js`：表示、クリック処理、保存。
 
 ## テスト
 
@@ -213,3 +190,17 @@ WardLink is an educational browser-based prototype built with HTML, CSS and Java
 - Formulary → English names & packaging photos accepts JPEG, PNG or WebP, at most 2 MB and 4096 pixels per side, up to 20 products per tab. Raster signatures and successful image decode are checked; SVG/HTML is excluded. Photos use local blob URLs, never remote uploads, and are not persisted or included in JSON exports. They disappear on reload and do not carry into a replacement dataset. Replacing/removing an image revokes the old URL. No manufacturer photos are bundled or fabricated. Photos support checking identity; they do not prove lot, expiry or transfer suitability.
 - Country selection remains a context preference. Regional product catalogs and prices are not fetched or converted automatically. To analyze a different country, replace the CSV dataset and declare its country/currency. Do not relabel Japanese acquisition costs as foreign prices. A future regional catalog should retain local product ID, presentation, price type (reference vs purchase), pack size, currency, effective date and source.
 - Validation: 32 automated checks; browser checks covered English product labels, generic-name search, Japanese/English reversal, attachment of a synthetic PHOTO TEST ONLY image, dashboard display, and removal after reload. The test image is not bundled.
+
+## v0.8 — 部署別棚卸し・統合検索・模擬納品
+
+- 新しい左メニュー「薬の統合検索」「部署別の棚卸し」「卸の納品取込」。既存の引取ダッシュボードは維持。
+- 検索では薬ID・製品名・規格・登録された英語一般名を検索し、部署／ロット別数量・期限・確保数・移動中数量・薬価（適用日付き）・入荷別仕入単価を確認。組込み日本製品は名称と規格を照合しPMDA製品情報へリンク。利用者追加製品は未登録扱いで検索画面へ案内。製品情報ページが複数規格をまとめる場合があるため、PMDA側でも規格等を確認。
+- 棚卸しは部署別の一次数量・理由・自己申告確認者を記録。一次確認では在庫変更なし。差異・仕入単価50,000以上（設定可）・単価不明は別確認者と模擬責任者役割が必要。通常一致品は同担当者で確定できる。履歴を残して再確認可能。
+- 月末確定は同じ基準日D.asOfの台帳と再確認数量を比較。別日の月末データはその日の在庫CSVを読み込んでから確認する制限。台帳が途中で変わったら一次確認をやり直す。自動的に日付を進める機能はない。
+- 差異確定時にだけ数量調整。複数入荷分が混在するロットの差異は、この版では確定を止めて原因調査を促す。確保済みロットも解除するまで確定不可。未完了の棚卸しがある薬／部署は引取提案と移動進行から除外。
+- メディセオ・スズケン・東邦薬品を選択できるが、各社の公式CSV形式・APIではない。3つのサンプルは同一のWardLink練習用スキーマ。実卸との接続・認証・発注は未実装。
+- 納品CSV列: delivery_id,line_id,date,location_id,drug_id,lot,expiry,quantity,unit,purchase_unit_price。正式単位1個で入力し箱換算なし。薬・部署は登録済みID。未来日、納品時点期限切れ、単位違い、同一卸＋伝票＋明細の重複を拒否。ロット・期限が無い実データは追加確認が必要。単価空欄は不明として保持。
+- プレビューでは在庫を変えず、担当者名と実物確認チェック後に受領を確定して在庫へ加算。納品予定を受領済みとは扱わない。サンプルは2026-11-01の模擬基準日用。
+- デモの追加記録は同じブラウザのlocalStorageに保存。CSVからの在庫と追加操作はタブ内のみ。JSONエクスポートあり、再インポートなし。別端末共有・本当のログイン／権限・改ざん防止・バックアップではない。写真は従来どおりタブ内のみ。
+- 英語が初期表示。英語／日本語切替を維持。薬名・規格・メニュー・棚卸し・納品説明と主要エラーメッセージを英訳。入力された日本語のメモや施設データは自動翻訳しない。
+- 自動チェックは計41件。純粋計算、CSVエラー・重複、例外確認、台帳変化、入荷記録別調整、棚卸し中の候補除外を検証。ブラウザでも検索、差異記録・確定、納品CSV受領を確認。

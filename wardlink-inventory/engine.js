@@ -20,12 +20,12 @@ function layers(data,state){
   if(qty>1e-7)throw Error('在庫が不足しています。台帳を確認してください。');
  }
  for(const u of data.uses.filter(u=>data.inventoryMode!=='snapshot'&&u.date<=data.asOf))consume(u.department,u.drugId,u.lot,u.quantity);
- for(const a of data.adjustments){if(a.quantity<0)consume(a.department,a.drugId,a.lot,-a.quantity,a.expiry);else out.push({...a,id:a.id,remaining:a.quantity});}
  for(const t of state.transfers){
   if(shipped(t)) for(const a of t.allocations)consume(t.from,t.drugId,t.lot,a.quantity,t.expiry,a.receiptId);
   if(t.status==='received')for(const [i,a] of t.allocations.entries())out.push({id:t.id+'-'+i,date:data.asOf,department:t.to,drugId:t.drugId,lot:t.lot,expiry:t.expiry,quantity:a.quantity,remaining:a.quantity,supplier:a.supplier,unitPrice:a.unitPrice,originReceiptId:a.receiptId,transferId:t.id});
  }
  for(const u of state.actualUses){let q=u.quantity;for(const r of out.filter(r=>r.transferId===u.transferId)){const n=Math.min(q,r.remaining);r.remaining-=n;q-=n;}if(q>1e-7)throw Error('受領数量を超える使用です。');}
+ for(const a of data.adjustments){if(a.quantity<0)consume(a.department,a.drugId,a.lot,-a.quantity,a.expiry,a.receiptId);else out.push({...a,id:a.id,remaining:a.quantity});}
  return out;
 }
 function lots(data,state){if(analysisContext?.data===data&&analysisContext.lots.has(state))return analysisContext.lots.get(state);const map=new Map();for(const r of layers(data,state)){if(!r.remaining)continue;const k=key(r.department,r.drugId,r.lot,r.expiry);if(!map.has(k))map.set(k,{key:k,department:r.department,drugId:r.drugId,lot:r.lot,expiry:r.expiry,quantity:0,value:0,layers:[]});const l=map.get(k);l.quantity+=r.remaining;l.value+=r.remaining*r.unitPrice;l.layers.push(r);}const result=[...map.values()];if(analysisContext?.data===data)analysisContext.lots.set(state,result);return result;}
@@ -59,6 +59,7 @@ function analyzeCore(data,state){
  const rows=[];
  for(const l of lots(data,state)){
   const days=day(l.expiry)-day(data.asOf)+1;
+  if(data.stocktakeBlocks?.includes(l.department+'|'+l.drugId))continue;
   if(days<1||days>data.nearExpiryDays||useUntil(data,l.expiry)<data.asOf||!canAssess(data,l.department,l.drugId))continue;
   const cutoff=useUntil(data,l.expiry);
   const sim=simulate(data,state,l.department,l.drugId,cutoff);
@@ -68,7 +69,7 @@ function analyzeCore(data,state){
   const candidates=data.departments.filter(d=>d.id!==l.department).map(dep=>{
    const target=simulate(data,state,dep.id,l.drugId,cutoff);const current=lots(data,state).filter(x=>x.department===dep.id&&x.drugId===l.drugId).reduce((s,x)=>s+x.quantity,0);
    const incoming=data.incoming.filter(x=>x.department===dep.id&&x.drugId===l.drugId&&x.date<=cutoff).reduce((s,x)=>s+x.quantity,0);
-   const supported=(analysisContext?.usage.get(dep.id+'|'+l.drugId)||0)>0;
+   const supported=!data.stocktakeBlocks?.includes(dep.id+'|'+l.drugId)&&(analysisContext?.usage.get(dep.id+'|'+l.drugId)||0)>0;
    return {department:dep.id,current,incoming,...target.demand,capacity:supported?Math.floor(target.shortage+1e-7):0,supported,assessed:canAssess(data,dep.id,l.drugId)};
   }).sort((a,b)=>b.capacity-a.capacity||a.department.localeCompare(b.department));
   rows.push({...l,useUntil:cutoff,findBy:findBy(data,l.expiry),days,reserved,surplus,demand:sim.demand,candidates,proposals:[],proposed:0});

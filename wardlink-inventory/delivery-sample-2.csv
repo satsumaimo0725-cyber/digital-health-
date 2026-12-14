@@ -1,0 +1,2 @@
+﻿delivery_id,line_id,date,location_id,drug_id,lot,expiry,quantity,unit,purchase_unit_price
+MOCK-2,1,2026-11-01,A,D02,DEMO-DEL-2,2027-09-30,5,瓶,300
